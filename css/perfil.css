@@ -1,0 +1,69 @@
+/* perfil.css — página "Meu perfil" (usa conta.css para cabeçalho, painéis e campos) */
+.perfil { display: grid; gap: 22px; }
+.perfil[hidden], .pf-off[hidden] { display: none; }
+
+/* cartão da conta */
+.pf-card { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; border-top: 4px solid var(--gold); }
+.pf-avatar {
+  width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-grad); color: var(--navy);
+  font-family: var(--font-title); font-weight: 800; font-size: 34px; letter-spacing: 1px; box-shadow: 0 10px 24px rgba(244, 197, 66, .35);
+}
+.pf-who h2 { margin: 0; font-size: 30px; }
+.pf-who p { font-size: 14px; }
+.pf-desde { color: var(--muted); font-size: 12.5px !important; }
+
+/* números */
+.pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.pf-stat {
+  display: grid; gap: 2px; padding: 18px; border-radius: 18px; color: #fff; text-align: center;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(244, 197, 66, .25); transition: background .25s, border-color .25s, transform .25s var(--ease);
+}
+.pf-stat:hover { background: rgba(244, 197, 66, .08); border-color: var(--gold); transform: translateY(-3px); }
+.pf-stat b { font-family: var(--font-title); font-weight: 800; font-size: 36px; line-height: 1; color: var(--gold); }
+.pf-stat span { font-size: 13px; color: #cfd2ef; }
+
+/* formulários */
+.pf-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; align-items: start; }
+.pf-side { display: grid; gap: 22px; }
+.pf-form { display: grid; gap: 14px; }
+.pf-form .btn { justify-self: start; }
+.pf-sub { font-family: var(--font-title); font-size: 20px; text-transform: uppercase; margin-top: 6px; }
+.pf-sub small { font-family: var(--font-body); font-size: 12px; text-transform: none; color: var(--muted); font-weight: 500; margin-left: 6px; }
+.cep-wrap { position: relative; display: block; }
+.cep-wrap input { padding-right: 110px; }
+.cep-status { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 11.5px; font-weight: 600; color: var(--muted); max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cep-status.ok { color: var(--green-tx); }
+.cep-status.err { color: var(--red); }
+
+/* últimos pedidos */
+.pf-pedidos { display: grid; gap: 10px; }
+.pf-ped-list { display: grid; gap: 8px; }
+.pf-ped-list a {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px;
+  background: #fff; border: 1px solid #e3ddcc; font-size: 13px; transition: border-color .2s, transform .2s var(--ease);
+}
+.pf-ped-list a:hover { border-color: var(--gold-2); transform: translateX(3px); }
+.pf-ped-list b { display: block; font-family: var(--font-title); font-size: 17px; }
+.pf-ped-list small { color: var(--muted); font-size: 12px; }
+.pf-ped-st { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #e3e9ff; color: var(--royal); white-space: nowrap; }
+.pf-ped-list strong { font-family: var(--font-title); font-size: 17px; color: var(--royal); }
+
+/* sem login */
+.pf-off svg { width: 60px; height: 60px; fill: var(--gold); }
+.pf-off b { color: #fff; font-size: 19px; }
+.pf-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* favoritos */
+.pf-favs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.pf-favs .empty-msg { grid-column: 1 / -1; color: #cfd6ff; text-align: center; padding: 30px 0; }
+
+@media (max-width: 960px) {
+  .pf-grid { grid-template-columns: 1fr; }
+  .pf-favs { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 620px) {
+  .pf-card { grid-template-columns: auto 1fr; }
+  .pf-card .btn { grid-column: 1 / -1; justify-self: start; }
+  .pf-stats { grid-template-columns: repeat(2, 1fr); }
+  .pf-favs { grid-template-columns: 1fr; max-width: 380px; margin: 0 auto; }
+}
