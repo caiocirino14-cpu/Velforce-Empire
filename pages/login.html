@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | Velforce Empire</title>
+<meta name="description" content="Velforce Empire - moda e esporte: tênis, bolas, acessórios e camisetas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:ital,wght@0,700;0,800;1,800&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/auth.css">
+<link rel="stylesheet" href="../css/login.css">
+</head>
+<body class="auth" data-page="login">
+
+<main class="auth-card">
+  <a class="logo" href="inicio.html" aria-label="Velforce Empire - início"><img src="../img/logo-velforce.png" alt="Velforce Emperior"></a>
+  <h1>Login</h1>
+  <form id="form-login" novalidate>
+    <div class="field"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5z"/></svg><input type="text" name="username" placeholder="Username" aria-label="Username" autocomplete="username"></div>
+    <div class="field"><svg viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9zm-8-2a3 3 0 0 1 6 0v2H9z"/></svg><input type="password" name="senha" placeholder="Senha" aria-label="Senha" autocomplete="current-password"></div>
+    <div class="field"><svg viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9zm-8-2a3 3 0 0 1 6 0v2H9z"/></svg><input type="password" name="confirmar" placeholder="Confirmar Senha" aria-label="Confirmar Senha" autocomplete="current-password"></div>
+    <p class="forgot"><a href="recuperar-senha.html">Você esqueceu sua senha?</a></p>
+    <button class="btn-primary" type="submit">Entrar</button>
+    <p class="form-msg" role="status"></p>
+    <p class="alt">Não tem uma conta? <a href="../index.html">Crie agora</a></p>
+  </form>
+</main>
+
+<script src="../js/global.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/login.js"></script>
+</body>
+</html>
