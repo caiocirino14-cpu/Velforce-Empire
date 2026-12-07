@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha conta — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <div class="page-hero narrow"><h1>Minha conta</h1><p>Seus dados, pedidos, entregas e devoluções</p></div>
+  <main class="section narrow" style="padding-top:22px" id="root"></main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    const root = document.getElementById("root"), s = getSession();
+    if (!s) {
+      root.innerHTML = `<div class="empty-state">${icon("user", 44)}<h2>Entre na sua conta</h2><p>Para ver seus dados e pedidos.</p><a href="login.html" class="btn-gold">Fazer login</a></div>`;
+    } else {
+      const render = () => {
+        const orders = getOrders(), open = orders.filter(o => ["toship","shipping","topay"].includes(orderStatus(o).key));
+        root.innerHTML = `
+          <div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+            <div><h2 style="font-family:var(--title)">Olá, ${esc((s.nome || "Cliente").split(" ")[0])}</h2><p class="muted">${esc(s.email)}</p></div>
+            <button class="btn-dark btn-sm" id="logout">Sair da conta</button>
+          </div>
+          <div class="stat-row" style="margin-top:16px">
+            <a href="pedidos.html"><b>${orders.length}</b><span>Pedidos</span></a>
+            <a href="pedidos.html?tab=shipping"><b>${open.length}</b><span>Em andamento</span></a>
+            <a href="favoritos.html"><b>${favs().length}</b><span>Favoritos</span></a>
+          </div>
+          ${open.length ? `<h3 style="font-family:var(--title);margin:8px 0 12px">Entregas em andamento</h3>${open.slice(0, 3).map(orderCardHtml).join("")}` : ""}
+          <div class="profile-grid" style="margin-top:16px">
+            <div class="panel" style="margin:0">
+              <h3>${icon("user", 18)} Dados pessoais</h3>
+              <form id="pf">
+                <div class="form-row"><label for="f-nome">Nome completo</label><input id="f-nome" name="nome" value="${esc(s.nome || "")}" required></div>
+                <div class="form-row"><label for="f-tel">Telefone</label><input id="f-tel" name="telefone" value="${esc(s.telefone || "")}" placeholder="(11) 99999-0000"></div>
+                <div class="form-row"><label for="f-cep">CEP</label><input id="f-cep" name="cep" value="${esc(s.cep || "")}" placeholder="00000-000" maxlength="9"></div>
+                <div class="form-row"><label for="f-end">Endereço</label><input id="f-end" name="endereco" value="${esc(s.endereco || "")}" placeholder="Rua, número, bairro"></div>
+                <button class="btn-gold btn-block">Salvar alterações</button>
+              </form>
+            </div>
+            <div class="panel" style="margin:0">
+              <h3>${icon("box", 18)} Atalhos</h3>
+              <div style="display:grid;gap:10px">
+                <a class="btn-outline" href="pedidos.html">${icon("truck", 18)} Meus pedidos e rastreio</a>
+                <a class="btn-outline" href="devolucoes.html">${icon("swap", 18)} Trocas e devoluções</a>
+                <a class="btn-outline" href="favoritos.html">${icon("heart", 18)} Favoritos</a>
+                <a class="btn-outline" href="carrinho.html">${icon("cart", 18)} Carrinho (${cartCount()})</a>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("logout").onclick = () => { logout(); location.href = "login.html"; };
+        document.getElementById("f-cep").oninput = e => e.target.value = maskCep(e.target.value);
+        document.getElementById("pf").onsubmit = e => { e.preventDefault(); updateProfile(Object.fromEntries(new FormData(e.target))); toast("Dados atualizados"); };
+      };
+      bindOrderActions(root, render);
+      render();
+    }
+  </script>
+</body>
+</html>

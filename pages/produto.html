@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produto — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <main class="pd" id="root"></main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const p = getProduct(new URLSearchParams(location.search).get("id"));
+    initPage(p ? p.cat : "");
+    const root = document.getElementById("root");
+
+    if (!p) {
+      root.innerHTML = `<div class="empty-state">${icon("search", 44)}<h2>Produto não encontrado</h2><p>Ele pode ter saído do catálogo.</p><a href="../index.html" class="btn-gold">Voltar à loja</a></div>`;
+    } else {
+      trackView(p.id);
+      document.title = p.name + " — Velforce Empire";
+      let size = p.sizes.length === 1 ? p.sizes[0] : null, qty = 1;
+      const C = CATEGORIES[p.cat];
+      const revs = () => getReviews(p.id);
+
+      root.innerHTML = `
+        <nav class="breadcrumb" aria-label="Você está em">
+          <a href="../index.html">Início</a> › <a href="${C.page}">${C.name}</a> › <a href="${C.page}?f=${encodeURIComponent(p.sub)}">${esc(p.sub)}</a> › <span>${esc(p.name)}</span>
+        </nav>
+        <div class="pd-grid">
+          <div>${galleryHtml(p)}</div>
+          <div class="pd-info">
+            <div class="pd-brand">${esc(p.brand)}</div>
+            <h1>${esc(p.name)}</h1>
+            <div class="pd-rating">${starsHtml(p.rating, 16)} <b>${p.rating.toFixed(1)}</b> · <a href="#tabs" data-open-tab="rev">${p.reviews + revs().length} avaliações</a></div>
+            <div class="pd-price-box">
+              ${p.old ? `<s>${money(p.old)}</s>` : ""}
+              <div class="pd-price">${money(p.price)} ${p.badge ? `<span class="product-badge">${p.badge}</span>` : ""}</div>
+              <p>${p.inst} · ${p.color}</p>
+            </div>
+            <div class="opt-label"><span id="size-label">Tamanho${size ? "" : ": <em>selecione</em>"}</span>${p.sizeTable ? `<button class="link-btn" id="guide">${icon("ruler", 15)} Guia de tamanhos</button>` : ""}</div>
+            ${sizesHtml(p, size)}
+            <div class="qty-row"><span>Quantidade</span><div class="qty-ctrl"><button id="q-minus" aria-label="Diminuir">−</button><span id="q-val">1</span><button id="q-plus" aria-label="Aumentar">+</button></div></div>
+            <p class="form-error" id="size-err" hidden>Escolha um tamanho para continuar.</p>
+            <div class="pd-actions">
+              <button class="btn-gold" id="add">${icon("cart", 18)} Adicionar</button>
+              <button class="btn-outline" id="buy-now">Comprar agora</button>
+              <button class="icon-only ${isFav(p.id) ? "active" : ""}" data-fav="${p.id}" aria-label="Favoritar">${icon("heart", 22)}</button>
+            </div>
+            <div class="ship-calc">
+              <h4>${icon("truck", 18)} Calcular frete e prazo</h4>
+              <form id="ship-form"><input id="ship-cep" inputmode="numeric" placeholder="Digite seu CEP" maxlength="9" aria-label="CEP"><button class="btn-gold btn-sm">Calcular</button></form>
+              <div id="ship-out"></div>
+            </div>
+            <div class="trust">
+              <div>${icon("truck", 22)}Frete grátis acima de R$ 299</div>
+              <div>${icon("swap", 22)}Troca grátis em 30 dias</div>
+              <div>${icon("shield", 22)}Compra 100% segura</div>
+            </div>
+            <button class="link-btn" id="share" style="margin-top:14px">${icon("share", 15)} Compartilhar produto</button>
+          </div>
+        </div>
+
+        <div class="tabs" id="tabs">
+          <div class="tab-btns" role="tablist">
+            <button class="on" data-tab="desc">Descrição</button><button data-tab="spec">Especificações</button>
+            <button data-tab="ship">Entrega e devolução</button><button data-tab="rev">Avaliações (${p.reviews + revs().length})</button>
+          </div>
+          <div class="tab-panel on" id="tab-desc"><p>${p.desc}</p><p class="muted small" style="margin-top:10px">Todas as fotos são autorais, feitas no estúdio Velforce com a peça real.</p></div>
+          <div class="tab-panel" id="tab-spec"><table class="spec-table">${p.specs.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join("")}</table></div>
+          <div class="tab-panel" id="tab-ship">
+            <p><b>Envio:</b> despachamos do nosso CD em Sorocaba/SP em até 1 dia útil após a confirmação do pagamento. Você acompanha cada etapa, com mapa, em <a class="link-btn" href="pedidos.html">Meus pedidos</a>.</p>
+            <p style="margin-top:10px"><b>Prazos:</b> 2 dias úteis na capital de SP, 3 no interior, 5 no Sul/Sudeste, 6 no Centro-Oeste, 8 no Nordeste e 10 no Norte (frete Padrão). A Expressa chega na metade do tempo.</p>
+            <p style="margin-top:10px"><b>Troca e devolução:</b> até 30 dias após a entrega, com postagem grátis. Reembolso por Pix, estorno no cartão ou vale-compra com 10% de bônus. <a class="link-btn" href="devolucoes.html">Ver política completa</a></p>
+          </div>
+          <div class="tab-panel" id="tab-rev"></div>
+        </div>
+
+        <section style="margin-top:36px">
+          <div class="section-header"><div><h2>Você também <span>vai curtir</span></h2></div></div>
+          <div class="products" id="related"></div>
+        </section>
+        <section style="margin-top:36px" id="recent-sec">
+          <div class="section-header"><div><h2>Vistos <span>recentemente</span></h2></div></div>
+          <div class="products" id="recent"></div>
+        </section>`;
+
+      document.body.insertAdjacentHTML("beforeend", `<div class="mobile-buy"><div><small class="muted">${esc(p.brand)}</small><br><b>${money(p.price)}</b></div><button class="btn-gold" id="m-add">${icon("cart", 18)} Adicionar</button></div>`);
+      document.body.classList.add("has-mobile-buy");
+
+      mountGallery(root.querySelector(".gallery"), p);
+      bindSizes(root, s => { size = s; document.getElementById("size-err").hidden = true; document.getElementById("size-label").textContent = "Tamanho: " + s; });
+      document.getElementById("guide")?.addEventListener("click", () => openSizeGuide(p));
+      const setQ = d => { qty = Math.max(1, Math.min(10, qty + d)); document.getElementById("q-val").textContent = qty; };
+      document.getElementById("q-minus").onclick = () => setQ(-1);
+      document.getElementById("q-plus").onclick = () => setQ(1);
+      const needSize = () => {
+        if (size) return false;
+        document.getElementById("size-err").hidden = false;
+        const s = root.querySelector(".sizes"); s.scrollIntoView({ block:"center", behavior:"smooth" });
+        s.classList.add("shake"); setTimeout(() => s.classList.remove("shake"), 500); return true;
+      };
+      const add = () => { if (needSize()) return false; addToCart(p.id, qty, size); return true; };
+      document.getElementById("add").onclick = () => add() && toast(`Adicionado ao carrinho${p.sizes.length > 1 ? " (tam. " + size + ")" : ""}`, ["Ver carrinho", "carrinho.html"]);
+      document.getElementById("m-add").onclick = () => document.getElementById("add").click();
+      document.getElementById("buy-now").onclick = () => add() && (location.href = "carrinho.html");
+      document.getElementById("share").onclick = async () => {
+        const url = location.href;
+        if (navigator.share) { try { await navigator.share({ title:p.name, url }); } catch {} }
+        else { try { await navigator.clipboard.writeText(url); toast("Link copiado!"); } catch { toast(url); } }
+      };
+
+      // Frete
+      const cepIn = document.getElementById("ship-cep");
+      cepIn.value = store.get("vf_cep", "") || "";
+      cepIn.oninput = () => cepIn.value = maskCep(cepIn.value);
+      const calc = async () => {
+        const out = document.getElementById("ship-out");
+        const r = shippingOptions(cepIn.value, p.price * qty);
+        if (!r.ok) { out.innerHTML = `<p class="form-error">${r.msg}</p>`; return; }
+        store.set("vf_cep", r.cep);
+        out.innerHTML = `<div class="ship-opts">${r.opcoes.map(o => `<div class="ship-opt"><b>${o.nome}</b><small>Chega até ${fmtDate(o.previsao, { weekday:"short", day:"2-digit", month:"short" })} · ${o.dias} dia${o.dias > 1 ? "s" : ""} úte${o.dias > 1 ? "is" : "il"}</small><span class="price ${o.valor ? "" : "free"}">${o.valor ? money(o.valor) : "Grátis"}</span></div>`).join("")}</div><p class="muted small" style="margin-top:8px" id="ship-city">Entrega para ${r.regiao} (${r.uf})</p>`;
+        const a = await lookupCep(r.cep); if (a && a.cidade) document.getElementById("ship-city").textContent = `Entrega para ${a.cidade}/${a.uf}`;
+      };
+      document.getElementById("ship-form").onsubmit = e => { e.preventDefault(); calc(); };
+      if (cepIn.value) calc();
+
+      // Abas
+      const openTab = k => { root.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === k)); root.querySelectorAll(".tab-panel").forEach(t => t.classList.toggle("on", t.id === "tab-" + k)); };
+      root.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+      root.querySelector("[data-open-tab]").onclick = () => openTab("rev");
+
+      // Avaliações (distribuição estimada pela nota média + avaliações dos clientes do site)
+      let pick = 5;
+      function renderRevs() {
+        const list = revs(), total = p.reviews + list.length;
+        const base = [0.72, 0.18, 0.06, 0.03, 0.01].map((f, k) => Math.round(p.reviews * (p.rating >= 4.8 ? f : [0.6,0.25,0.09,0.04,0.02][k])));
+        list.forEach(r => base[5 - r.stars]++);
+        const avg = (p.rating * p.reviews + list.reduce((s, r) => s + r.stars, 0)) / total;
+        document.getElementById("tab-rev").innerHTML = `
+          <div class="rev-summary">
+            <div class="rev-score"><b>${avg.toFixed(1)}</b>${starsHtml(avg, 18)}<p class="muted small">${total} avaliações</p></div>
+            <div class="rev-bars">${base.map((n, k) => `<div><span>${5 - k} ★</span><i><span style="width:${total ? n / total * 100 : 0}%"></span></i><span>${n}</span></div>`).join("")}</div>
+          </div>
+          <form class="rev-form" id="rev-form">
+            <b>Avalie este produto</b>
+            <div class="star-pick" role="radiogroup" aria-label="Nota">${[1,2,3,4,5].map(n => `<button type="button" data-star="${n}" class="${n <= pick ? "on" : ""}" aria-label="${n} estrelas">★</button>`).join("")}</div>
+            <label for="r-name">Seu nome</label><input id="r-name" maxlength="40" placeholder="Como quer aparecer" value="${esc(getSession()?.nome || "")}">
+            <label for="r-text">Comentário</label><textarea id="r-text" rows="3" maxlength="600" placeholder="Conte como foi o tamanho, a qualidade e a entrega"></textarea>
+            <button class="btn-gold" style="justify-self:start">Publicar avaliação</button>
+          </form>
+          <div class="rev-list">${list.length ? list.map(r => `<div class="rev-item">${starsHtml(r.stars, 14)} <b style="margin-left:6px">${esc(r.name)}</b><p>${esc(r.text)}</p><div class="meta">${fmtDate(r.date)}${r.size ? " · Tamanho " + esc(r.size) : ""}</div></div>`).join("") : `<p class="muted">Ainda não há comentários escritos no site. Seja o primeiro!</p>`}</div>`;
+        document.querySelectorAll("[data-star]").forEach(b => b.onclick = () => { pick = +b.dataset.star; document.querySelectorAll("[data-star]").forEach(x => x.classList.toggle("on", +x.dataset.star <= pick)); });
+        document.getElementById("rev-form").onsubmit = e => {
+          e.preventDefault();
+          const text = document.getElementById("r-text").value.trim();
+          if (text.length < 5) { toast("Escreva um comentário um pouco maior"); return; }
+          addReview(p.id, { name:document.getElementById("r-name").value.trim() || "Cliente Velforce", text, stars:pick });
+          toast("Avaliação publicada!"); renderRevs();
+        };
+      }
+      renderRevs();
+
+      // Relacionados e vistos
+      const rel = PRODUCTS.filter(x => x.id !== p.id && x.cat === p.cat).sort((a, b) => (b.sub === p.sub) - (a.sub === p.sub)).slice(0, 4);
+      renderProducts(rel, document.getElementById("related"));
+      const rec = getRecent().filter(x => x.id !== p.id).slice(0, 4);
+      if (rec.length) renderProducts(rec, document.getElementById("recent")); else document.getElementById("recent-sec").remove();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <main id="shop"></main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const q = (new URLSearchParams(location.search).get("q") || "").trim();
+    initShop({ active:"", title: q ? `Resultados para “${esc(q)}”` : "Busca", desc: q ? "" : "Digite o que procura no campo de busca",
+      base:searchProducts(q), chips:["Tênis","Bolas","Acessórios","Camisas"], chipField:"catName",
+      empty:`<div class="empty-state">${icon("search", 44)}<h2>Nada encontrado</h2><p>Tente outro termo, como “tênis”, “Corinthians” ou “bola”.</p><a href="../index.html" class="btn-gold">Voltar à loja</a></div>` });
+    document.querySelector(".page-hero p").textContent = document.getElementById("count").textContent + (q ? " encontrados" : "");
+  </script>
+</body>
+</html>

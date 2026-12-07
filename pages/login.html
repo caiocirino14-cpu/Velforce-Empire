@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Velforce Empire</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="auth-page">
+    <!-- decorative crowns in background -->
+    <div class="auth-bg-crowns" aria-hidden="true">
+      <svg class="bg-crown c1" viewBox="0 0 64 40"><path fill="currentColor" d="M4 32 L8 12 L18 24 L32 6 L46 24 L56 12 L60 32 Z M4 32 H60 V36 H4 Z"/></svg>
+      <svg class="bg-crown c2" viewBox="0 0 64 40"><path fill="currentColor" d="M4 32 L8 12 L18 24 L32 6 L46 24 L56 12 L60 32 Z M4 32 H60 V36 H4 Z"/></svg>
+      <svg class="bg-crown c3" viewBox="0 0 64 40"><path fill="currentColor" d="M4 32 L8 12 L18 24 L32 6 L46 24 L56 12 L60 32 Z M4 32 H60 V36 H4 Z"/></svg>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-logo">
+        <!-- Gold crown SVG matching the video design -->
+        <svg class="crown-svg" viewBox="0 0 80 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f5e6a3"/>
+              <stop offset="40%" stop-color="#d4af37"/>
+              <stop offset="100%" stop-color="#a67c00"/>
+            </linearGradient>
+            <filter id="crownShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+          <!-- crown body -->
+          <path fill="url(#goldGrad)" filter="url(#crownShadow)" d="M8 38 L12 14 L24 28 L40 8 L56 28 L68 14 L72 38 Z"/>
+          <!-- base band -->
+          <rect x="8" y="36" width="64" height="6" rx="1.5" fill="url(#goldGrad)"/>
+          <!-- jewels -->
+          <circle cx="40" cy="12" r="3.2" fill="#fff8dc" opacity="0.9"/>
+          <circle cx="24" cy="26" r="2.2" fill="#fff8dc" opacity="0.75"/>
+          <circle cx="56" cy="26" r="2.2" fill="#fff8dc" opacity="0.75"/>
+        </svg>
+        <img src="../img/logo-velforce.png" alt="Velforce Empire">
+        <div class="auth-brand">EMPIRE</div>
+      </div>
+      <h1>LOGIN</h1>
+      <p class="welcome">Bem-vindo(a) de volta ao império.</p>
+
+      <form id="form-login" novalidate>
+        <div class="field">
+          <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <input type="text" name="email" placeholder="E-mail ou usuário" value="arthur.dias@gmail.com" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          <input type="password" name="senha" placeholder="Senha" value="123456" autocomplete="current-password" required>
+          <button type="button" class="toggle-pass" data-toggle aria-label="Mostrar senha">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#888"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+          </button>
+        </div>
+        <div class="field">
+          <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          <input type="password" name="confirmar" placeholder="Confirmar senha" value="123456" autocomplete="current-password" required>
+          <button type="button" class="toggle-pass" data-toggle aria-label="Mostrar senha">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#888"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+          </button>
+        </div>
+        <p class="forgot"><a href="#">Esqueceu sua senha?</a></p>
+        <button type="submit" class="btn-enter">ENTRAR</button>
+        <p class="form-msg" role="status"></p>
+        <p class="alt">Não tem uma conta? <a href="#" id="btn-register">Crie agora</a></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script>
+    document.querySelectorAll("[data-toggle]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const input = btn.parentElement.querySelector("input");
+        input.type = input.type === "password" ? "text" : "password";
+      });
+    });
+
+    const users = getUsers();
+    if (!users.find(u => u.email === "arthur.dias@gmail.com")) {
+      users.push({ nome: "Arthur Dias", email: "arthur.dias@gmail.com", senha: "123456" });
+      saveUsers(users);
+    }
+
+    const form = document.getElementById("form-login");
+    const msg = form.querySelector(".form-msg");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = form.email.value.trim().toLowerCase();
+      const senha = form.senha.value;
+      const confirmar = form.confirmar.value;
+
+      form.querySelectorAll(".field").forEach(f => f.classList.remove("invalid"));
+      msg.textContent = "";
+      msg.className = "form-msg";
+
+      let bad = false;
+      if (!email) { form.email.closest(".field").classList.add("invalid"); bad = true; }
+      if (!senha) { form.senha.closest(".field").classList.add("invalid"); bad = true; }
+      if (senha !== confirmar) {
+        form.confirmar.closest(".field").classList.add("invalid");
+        msg.textContent = "Preencha os campos e confirme a mesma senha.";
+        msg.classList.add("error");
+        return;
+      }
+      if (bad) {
+        msg.textContent = "Preencha os campos e confirme a mesma senha.";
+        msg.classList.add("error");
+        return;
+      }
+
+      const u = getUsers().find(x =>
+        (x.email === email || x.nome.toLowerCase() === email) && x.senha === senha
+      );
+      if (!u) {
+        msg.textContent = "Usuário ou senha incorretos.";
+        msg.classList.add("error");
+        return;
+      }
+
+      setSession({ nome: u.nome, email: u.email });
+      msg.textContent = `Bem-vindo(a), ${u.nome}!`;
+      msg.classList.add("ok");
+      form.querySelector(".btn-enter").classList.add("gold");
+      setTimeout(() => location.href = "../index.html", 900);
+    });
+
+    document.getElementById("btn-register").addEventListener("click", (e) => {
+      e.preventDefault();
+      const nome = prompt("Seu nome:");
+      if (!nome) return;
+      const email = prompt("Seu e-mail:");
+      if (!email) return;
+      const senha = prompt("Crie uma senha:");
+      if (!senha) return;
+      const users = getUsers();
+      if (users.find(u => u.email === email.toLowerCase())) {
+        alert("E-mail já cadastrado.");
+        return;
+      }
+      users.push({ nome, email: email.toLowerCase(), senha });
+      saveUsers(users);
+      alert("Conta criada! Agora faça login.");
+    });
+  </script>
+</body>
+</html>

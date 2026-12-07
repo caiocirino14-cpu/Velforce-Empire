@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meus pedidos — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <div class="page-hero narrow"><h1>Meus pedidos</h1><p>Acompanhe entregas, confirme o recebimento e solicite trocas</p></div>
+  <main class="section narrow" style="padding-top:20px">
+    <div class="order-tabs" id="tabs" role="tablist"></div>
+    <div id="list"></div>
+  </main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    const TABS = [["all","Todos"],["topay","A pagar"],["toship","Preparando"],["shipping","A caminho"],["done","Entregues"],["ret","Devoluções"]];
+    let tab = new URLSearchParams(location.search).get("tab") || "all";
+    const match = (o, t) => { const k = orderStatus(o).key; return t === "all" || (t === "ret" ? (k === "return" || k === "returned") : k === t); };
+    function render() {
+      const orders = getOrders();
+      document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => { const n = orders.filter(o => match(o, k)).length; return `<button class="${k === tab ? "on" : ""}" data-t="${k}">${l}${n && k !== "all" ? ` <span class="n">${n}</span>` : ""}</button>`; }).join("");
+      document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", "?tab=" + tab); render(); });
+      const list = orders.filter(o => match(o, tab));
+      const el = document.getElementById("list");
+      if (!orders.length) {
+        el.innerHTML = `<div class="empty-state">${icon("box", 48)}<h2>Você ainda não fez pedidos</h2><p>Quando comprar, acompanhe aqui cada etapa da entrega, com mapa.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a href="../index.html" class="btn-gold">Ir às compras</a>
+          <button class="btn-outline" id="demo">Gerar 2 pedidos de demonstração</button></div>
+          <p class="small">A demonstração cria um pedido em trânsito e outro já entregue, para testar rastreio e devolução.</p></div>`;
+        document.getElementById("demo").onclick = () => { createDemoOrders(); toast("Pedidos de demonstração criados"); render(); };
+        return;
+      }
+      el.innerHTML = list.length ? list.map(orderCardHtml).join("") : `<div class="empty-state">${icon("box", 40)}<p>Nenhum pedido nesta aba.</p></div>`;
+    }
+    bindOrderActions(document.getElementById("list"), render);
+    render();
+    setInterval(render, 60000); // status muda com o tempo real
+  </script>
+</body>
+</html>

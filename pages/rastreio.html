@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rastrear pedido — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <main class="section narrow" id="root" style="padding-top:28px"></main>
+  <script src="../js/data.js"></script>
+  <script src="../js/geo-br.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    const root = document.getElementById("root");
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
+
+    /* ---------- Sem pedido escolhido: busca por número ou código ---------- */
+    function lookupView(msg) {
+      const orders = getOrders();
+      root.innerHTML = `
+        <h1 class="page-title" style="font-family:var(--title);font-size:32px;margin-bottom:6px">Rastrear pedido</h1>
+        <p class="muted" style="margin-bottom:18px">Digite o número do pedido (ex.: VF12345678) ou o código de rastreio (BR…VF).</p>
+        <form class="track-lookup" id="lk"><input class="field-dark" id="lk-q" placeholder="Número do pedido ou código de rastreio" value="${esc(id || "")}"><button class="btn-gold">${icon("search", 18)} Rastrear</button></form>
+        ${msg ? `<p class="form-error" style="margin-top:10px">${msg}</p>` : ""}
+        ${orders.length ? `<h3 style="margin:30px 0 12px;font-family:var(--title)">Seus pedidos</h3>${orders.map(orderCardHtml).join("")}`
+          : `<div class="empty-state">${icon("truck", 44)}<p>Você ainda não tem pedidos neste navegador.</p><a class="btn-outline" href="pedidos.html">Gerar pedidos de demonstração</a></div>`}`;
+      document.getElementById("lk").onsubmit = e => {
+        e.preventDefault();
+        const q = document.getElementById("lk-q").value.trim().toUpperCase().replace(/^#/, "");
+        const o = getOrders().find(x => x.id === q || x.tracking === q);
+        if (o) location.href = "?id=" + o.id; else lookupView("Não encontramos esse pedido. Confira o número.");
+      };
+      bindOrderActions(root, () => lookupView());
+    }
+    if (!id || !getOrder(id)) { lookupView(id ? "Pedido não encontrado." : ""); }
+    else trackView_();
+
+    /* ---------- Rastreio do pedido ---------- */
+    function trackView_() {
+      let live = null, truckS = null, anim = null;
+      const STAGE_ICONS = ["card","box","truck","truck","bike","check"];
+
+      function geometry(st) {
+        const pts = st.route.map(r => BR_MAP.project(r.lat, r.lon));
+        const lens = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1]));
+        const cum = [0]; lens.forEach(l => cum.push(cum[cum.length - 1] + l));
+        return { pts, lens, cum, total: cum[cum.length - 1] };
+      }
+      const sOf = (g, st) => g.cum[st.leg] + (g.lens[st.leg] || 0) * st.legP;
+      function pointAt(g, s) {
+        s = Math.max(0, Math.min(g.total, s));
+        for (let k = 0; k < g.lens.length; k++) {
+          if (s <= g.cum[k + 1] || k === g.lens.length - 1) { const f = g.lens[k] ? (s - g.cum[k]) / g.lens[k] : 0; return [g.pts[k][0] + (g.pts[k + 1][0] - g.pts[k][0]) * f, g.pts[k][1] + (g.pts[k + 1][1] - g.pts[k][1]) * f]; }
+        }
+        return g.pts[0];
+      }
+      function donePath(g, s) {
+        const out = [g.pts[0]];
+        for (let k = 0; k < g.lens.length && g.cum[k] < s; k++) out.push(s >= g.cum[k + 1] ? g.pts[k + 1] : pointAt(g, s));
+        return out.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+      }
+      function mapSvg(o, st, g) {
+        // enquadra a rota (estilo app de entrega: mapa aproximado no trajeto)
+        const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]);
+        let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        let w = Math.max(x1 - x0, 16) * 1.25 + 30, h = Math.max(y1 - y0, 10) * 1.25 + 26;
+        const ar = 1.55; if (w / h < ar) w = h * ar; else h = w / ar;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        const vb = [cx - w / 2, cy - h / 2, w, h * 1.12]; // folga embaixo para a legenda
+        const u = w / 100; // unidade relativa ao zoom
+        const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+        const labels = st.route.map((r, k) => { const [x, y] = g.pts[k]; const name = r.kind === "origin" ? "CD Velforce" : r.kind === "dest" ? "Você · " + r.name.split("/")[0] : ""; return { x, y, name, kind:r.kind, right: x < mx || (x === mx && x < cx), below: y > my || (r.kind === "origin" && y === my) }; });
+        return `
+        <svg viewBox="${vb.map(n => n.toFixed(1)).join(" ")}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa da rota do pedido">
+          <defs><pattern id="grid" width="${(u * 4).toFixed(2)}" height="${(u * 4).toFixed(2)}" patternUnits="userSpaceOnUse"><path d="M ${(u * 4).toFixed(2)} 0 L 0 0 0 ${(u * 4).toFixed(2)}" fill="none" stroke="rgba(255,255,255,.035)" stroke-width="${(u * .12).toFixed(2)}"/></pattern></defs>
+          <rect x="${vb[0] - vb[2]}" y="${vb[1] - vb[3]}" width="${vb[2] * 3}" height="${vb[3] * 3}" fill="#0a0a26"/>
+          <path d="${BR_MAP.path}" fill="#17174a" stroke="rgba(212,175,55,.45)" stroke-width="${(u * .25).toFixed(2)}"/>
+          <rect x="${vb[0] - vb[2]}" y="${vb[1] - vb[3]}" width="${vb[2] * 3}" height="${vb[3] * 3}" fill="url(#grid)"/>
+          <polyline points="${g.pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="${(u * .7).toFixed(2)}" stroke-dasharray="${(u * 1.6).toFixed(2)} ${(u * 1.2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline id="route-done" points="" fill="none" stroke="#2ecc71" stroke-width="${(u * 1).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>
+          ${labels.map(l => `<g><circle cx="${l.x}" cy="${l.y}" r="${(u * (l.kind === "hub" ? 1.2 : 1.8)).toFixed(2)}" fill="${l.kind === "dest" ? "#f0d060" : l.kind === "origin" ? "#fff" : "#9a9ab8"}" stroke="#0a0a26" stroke-width="${(u * .4).toFixed(2)}"/>
+            ${l.name ? `<text x="${l.x + (l.right ? 1 : -1) * u * 2.8}" y="${l.y + (l.below ? u * 5 : -u * 3)}" text-anchor="${l.right ? "start" : "end"}" font-size="${(u * 3.4).toFixed(2)}" font-family="Inter,sans-serif" font-weight="800" fill="${l.kind === "dest" ? "#f0d060" : "#fff"}" paint-order="stroke" stroke="#0a0a26" stroke-width="${(u * .9).toFixed(2)}">${esc(l.name)}</text>` : ""}</g>`).join("")}
+          <g id="truck"><circle r="${(u * 4.2).toFixed(2)}" fill="rgba(46,204,113,.22)"><animate attributeName="r" values="${(u * 3).toFixed(2)};${(u * 5.5).toFixed(2)};${(u * 3).toFixed(2)}" dur="1.8s" repeatCount="indefinite"/></circle>
+            <circle r="${(u * 3).toFixed(2)}" fill="#2ecc71" stroke="#fff" stroke-width="${(u * .5).toFixed(2)}"/>
+            <g transform="translate(${(-u * 1.9).toFixed(2)},${(-u * 1.9).toFixed(2)}) scale(${(u * 3.8 / 24).toFixed(4)})" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.truck}</g></g>
+        </svg>
+        <div class="map-legend"><span><i style="background:#fff"></i>Origem</span><span><i style="background:#2ecc71"></i>Seu pacote</span><span><i style="background:#f0d060"></i>Destino</span></div>`;
+      }
+      function placeTruck(g, s) {
+        const [x, y] = pointAt(g, s);
+        document.getElementById("truck")?.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)})`);
+        document.getElementById("route-done")?.setAttribute("points", donePath(g, s));
+      }
+      function animateTruck(g, target) {
+        cancelAnimationFrame(anim);
+        const from = truckS == null ? target : truckS, t0 = performance.now(), dur = truckS == null ? 0 : 1400;
+        const step = now => {
+          const f = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - f, 3);
+          truckS = from + (target - from) * e; placeTruck(g, truckS);
+          if (f < 1) anim = requestAnimationFrame(step);
+        };
+        anim = requestAnimationFrame(step);
+      }
+
+      function render() {
+        const o = getOrder(id), st = trackingState(o), g = geometry(st), S = orderStatus(o);
+        const timeline = [...st.done].reverse();
+        const future = st.events.filter(e => e.t > orderNow(o));
+        const etaTxt = fmtDate(st.eta, { weekday:"long", day:"2-digit", month:"long" });
+        const firstRender = !root.querySelector(".track-map");
+        root.innerHTML = `
+          <nav class="breadcrumb"><a href="pedidos.html">Meus pedidos</a> › <span>Pedido #${o.id}</span></nav>
+          <div class="track-top">
+            <div class="track-status ${st.delivered ? "" : "pending"}">
+              <span class="small" style="opacity:.8">Pedido #${o.id} · ${o.shipping.nome} · VF Express</span>
+              <h2>${icon(st.delivered ? "check" : st.last.key === "out" ? "bike" : "truck", 28)} ${esc(S.label)}</h2>
+              <p>${esc(st.last.text)}</p>
+              <div class="track-code">Rastreio <code>${o.tracking}</code><button id="copy" aria-label="Copiar código">${icon("copy", 16)}</button></div>
+              <div class="eta">${st.delivered ? `Entregue em<b>${fmtDate(st.deliveredAt, { weekday:"long", day:"2-digit", month:"long" })} às ${fmtTime(st.deliveredAt)}</b>` : `Previsão de entrega<b>até ${etaTxt}</b>`}</div>
+            </div>
+            <div class="track-map" id="map">${mapSvg(o, st, g)}</div>
+          </div>
+
+          <div class="stepper" aria-label="Etapas da entrega">
+            <div class="bar" style="width:calc(${Math.max(0, st.stageIdx) / (STAGES.length - 1)} * (100% - 100% / 6))"></div>
+            ${STAGES.map((s, k) => `<div class="st ${k <= st.stageIdx ? "done" : ""} ${k === st.stageIdx && !st.delivered ? "now" : ""}"><div class="dot">${icon(STAGE_ICONS[k], 20)}</div><span>${s.label}</span></div>`).join("")}
+          </div>
+
+          <div class="sim-bar">
+            <span>${icon("clock", 16)} ${live ? "Simulação ao vivo em andamento…" : "O rastreio avança sozinho com o tempo real. Para testar agora:"}</span><div class="sim-btns">
+            ${st.next ? `<button class="btn-outline btn-sm" id="sim-next">${icon("forward", 15)} Avançar etapa</button>
+              <button class="btn-gold btn-sm" id="sim-live">${icon(live ? "close" : "play", 15)} ${live ? "Parar" : "Simular entrega ao vivo"}</button>` : ""}
+            <button class="btn-dark btn-sm" id="sim-reset">${icon("reset", 15)} Tempo real</button></div>
+          </div>
+
+          <div class="track-grid">
+            <div class="panel">
+              <h3>${icon("truck", 18)} Histórico da entrega</h3>
+              <ol class="timeline">
+                ${timeline.map((e, k) => `<li class="${k ? "" : "first"}"><div class="when"><b>${fmtDate(e.t, { day:"2-digit", month:"short" })}</b>${fmtTime(e.t)}</div><div class="mark"></div><div class="what"><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></li>`).join("")}
+                ${future.length && !st.delivered ? `<li class="future"><div class="when">Previsto</div><div class="mark"></div><div class="what"><b>${esc(future[future.length - 1].title)}</b><p>Até ${etaTxt}</p></div></li>` : ""}
+              </ol>
+            </div>
+            <div>
+              <div class="panel">
+                <h3>${icon("pin", 18)} Endereço de entrega</h3>
+                <p class="addr"><b>${esc(o.address.nome)}</b><br>${esc(o.address.rua)}<br>${esc(o.address.bairro)} · ${esc(o.address.cidade)}/${o.address.uf}<br>CEP ${esc(o.address.cep)}</p>
+              </div>
+              <div class="panel">
+                <h3>${icon("bag", 18)} Itens (${o.items.reduce((s, i) => s + i.qty, 0)})</h3>
+                <div class="order-items" style="padding:0">${o.items.map(it => { const p = getProduct(it.id); return `<div class="oi"><img src="${p ? imgPath(p) : ""}" alt=""><div><b>${esc(it.name)}</b><small>Tam. ${esc(it.size)} · ${it.qty}x</small></div><span>${money(it.price * it.qty)}</span></div>`; }).join("") || `<p class="muted small">Itens não registrados.</p>`}</div>
+                <div class="summary-mini" style="border-top:1px solid rgba(255,255,255,.08);margin-top:10px;padding-top:10px;font-size:14px">
+                  <div style="display:flex;justify-content:space-between" class="muted"><span>Frete ${o.shipping.nome}</span><span>${o.shipping.valor ? money(o.shipping.valor) : "Grátis"}</span></div>
+                  ${o.discount ? `<div style="display:flex;justify-content:space-between;color:var(--ok)"><span>Cupom ${esc(o.coupon || "")}</span><span>− ${money(o.discount)}</span></div>` : ""}
+                  <div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-top:4px"><span>Total</span><span>${money(o.total)}</span></div>
+                </div>
+              </div>
+              <div class="panel" style="display:grid;gap:10px">
+                ${st.delivered && !o.received && !o.returns.length ? `<button class="btn-gold" data-receive="${o.id}">${icon("check", 18)} Confirmar recebimento</button>` : ""}
+                ${returnEligibility(o).ok ? `<a class="btn-outline" href="devolucoes.html?order=${o.id}">${icon("swap", 18)} Trocar ou devolver</a>` : `<p class="muted small">${icon("swap", 15)} ${esc(returnEligibility(o).msg)}</p>`}
+                <a class="btn-dark" href="https://wa.me/5511999990000?text=${encodeURIComponent("Olá! Preciso de ajuda com o pedido #" + o.id)}" target="_blank" rel="noopener">Falar com o suporte</a>
+              </div>
+            </div>
+          </div>`;
+        document.title = `Pedido #${o.id}: ${S.label} — Velforce Empire`;
+        truckS = firstRender ? null : truckS;
+        animateTruck(g, sOf(g, st));
+        document.getElementById("copy").onclick = async () => { try { await navigator.clipboard.writeText(o.tracking); toast("Código copiado"); } catch { toast(o.tracking); } };
+        document.getElementById("sim-next")?.addEventListener("click", () => { advanceOrder(id); render(); });
+        document.getElementById("sim-live")?.addEventListener("click", () => {
+          if (live) { clearInterval(live); live = null; render(); return; }
+          live = setInterval(() => { const before = getOrder(id); if (!trackingState(before).next) { clearInterval(live); live = null; toast("Pedido entregue!"); render(); return; } advanceOrder(id); render(); }, 2600);
+          advanceOrder(id); render();
+        });
+        document.getElementById("sim-reset").onclick = () => { clearInterval(live); live = null; resetOrderSim(id); truckS = null; render(); };
+      }
+      bindOrderActions(root, render);
+      render();
+      setInterval(() => !live && render(), 30000);
+    }
+  </script>
+</body>
+</html>

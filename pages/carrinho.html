@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrinho — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <main class="cart-page">
+    <h1>Seu carrinho</h1>
+    <div class="steps"><span class="active">1 · Carrinho</span><span>2 · Entrega e pagamento</span><span>3 · Confirmação</span></div>
+    <div id="cart-content"></div>
+  </main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    function render() {
+      const el = document.getElementById("cart-content");
+      const T = cartTotals();
+      if (!T.cart.length) {
+        el.innerHTML = `<div class="empty-state">${icon("cart", 48)}<h2>Seu carrinho está vazio</h2><p>Que tal começar pelos mais desejados?</p><a href="../index.html" class="btn-gold">Explorar produtos</a></div>`;
+        return;
+      }
+      const falta = Math.max(0, 299 - T.sub);
+      el.innerHTML = `
+      <div class="cart-layout">
+        <div>
+          <div class="free-bar">${falta ? `Faltam <b>${money(falta)}</b> para ganhar <b>frete grátis</b>` : `${icon("check", 16)} Você ganhou <b>frete Padrão grátis</b>!`}<i><span style="width:${Math.min(100, T.sub / 299 * 100)}%"></span></i></div>
+          <div class="cart-items">${T.cart.map(i => { const p = getProduct(i.id); return `
+            <div class="cart-item" data-id="${p.id}" data-size="${esc(i.size || "")}">
+              <a href="produto.html?id=${p.id}"><img src="${imgPath(p)}" alt="${esc(p.name)}"></a>
+              <div>
+                <h3><a href="produto.html?id=${p.id}">${esc(p.name)}</a></h3>
+                <div class="meta">${esc(p.brand)} · Tamanho <b>${esc(i.size || "Único")}</b> · ${money(p.price)} cada</div>
+                <div style="display:flex;align-items:center"><div class="qty-ctrl"><button data-qty="-1" aria-label="Diminuir">−</button><span>${i.qty}</span><button data-qty="1" aria-label="Aumentar">+</button></div><button class="btn-remove" data-remove>Remover</button></div>
+              </div>
+              <div class="line-total">${money(p.price * i.qty)}</div>
+            </div>`; }).join("")}</div>
+          <p style="margin-top:14px"><a href="../index.html" class="link-btn">${icon("left", 14)} Continuar comprando</a></p>
+        </div>
+        <aside class="summary">
+          <h3>Resumo do pedido</h3>
+          <div class="row"><span>Produtos (${cartCount()})</span><span>${money(T.sub)}</span></div>
+          ${T.coupon && T.discount ? `<div class="row disc"><span>Cupom ${T.coupon.code}</span><span>− ${money(T.discount)}</span></div>` : ""}
+          <div class="row"><span>Frete</span><span>${T.opt ? (T.opt.valor ? money(T.opt.valor) : "Grátis") : "Informe o CEP"}</span></div>
+          <div class="box">
+            <label for="cep">Entrega</label>
+            <form class="inline-form" id="cep-form"><input id="cep" inputmode="numeric" maxlength="9" placeholder="Seu CEP" value="${esc(store.get("vf_ship", null)?.cep || store.get("vf_cep", "") || "")}"><button>OK</button></form>
+            <div id="cep-err"></div>
+            ${T.opts && T.opts.ok ? `<div class="ship-opts">${T.opts.opcoes.map(o => `<label class="ship-opt ${T.opt.id === o.id ? "on" : ""}"><input type="radio" name="ship" value="${o.id}" ${T.opt.id === o.id ? "checked" : ""} hidden><b>${o.nome}</b><small>Chega até ${fmtDate(o.previsao, { weekday:"short", day:"2-digit", month:"short" })}</small><span class="price ${o.valor ? "" : "free"}">${o.valor ? money(o.valor) : "Grátis"}</span></label>`).join("")}</div><p class="small" style="color:#777;margin-top:6px">${T.opts.regiao} (${T.opts.uf})</p>` : ""}
+          </div>
+          <div class="box">
+            <label for="cupom">Cupom de desconto</label>
+            ${T.coupon ? `<div class="coupon-on"><span>${icon("tag", 15)} ${T.coupon.code} · ${T.coupon.desc}</span><button id="rm-coupon" aria-label="Remover cupom">${icon("close", 16)}</button></div>`
+              : `<form class="inline-form" id="coupon-form"><input id="cupom" placeholder="Ex.: VELFORCE10" autocapitalize="characters"><button>Aplicar</button></form>`}
+            ${T.couponErr ? `<p class="form-error">${T.couponErr.msg}</p>` : ""}
+          </div>
+          <div class="row total"><span>Total</span><span>${money(T.total)}</span></div>
+          <p class="small" style="color:#777;text-align:right">ou até 6x de ${money(T.total / 6)} sem juros</p>
+          <button class="btn-gold btn-block" id="go" style="padding:15px;font-size:15px">Continuar para pagamento</button>
+          <button id="clear" style="display:block;margin:12px auto 0;font-size:12.5px;color:#b03a2e">Esvaziar carrinho</button>
+        </aside>
+      </div>`;
+
+      el.querySelectorAll(".cart-item").forEach(row => {
+        const id = row.dataset.id, size = row.dataset.size || null;
+        row.querySelectorAll("[data-qty]").forEach(b => b.onclick = () => { changeQty(id, +b.dataset.qty, size); render(); });
+        row.querySelector("[data-remove]").onclick = () => { removeFromCart(id, size); toast("Item removido"); render(); };
+      });
+      const cep = document.getElementById("cep");
+      cep.oninput = () => cep.value = maskCep(cep.value);
+      document.getElementById("cep-form").onsubmit = e => {
+        e.preventDefault();
+        const r = shippingOptions(cep.value, T.sub);
+        if (!r.ok) { document.getElementById("cep-err").innerHTML = `<p class="form-error">${r.msg}</p>`; return; }
+        store.set("vf_ship", { cep:r.cep, id:(store.get("vf_ship", null) || {}).id || "padrao" }); store.set("vf_cep", r.cep); render();
+      };
+      el.querySelectorAll('input[name="ship"]').forEach(r => r.onchange = () => { store.set("vf_ship", { ...store.get("vf_ship"), id:r.value }); render(); });
+      document.getElementById("coupon-form")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const code = document.getElementById("cupom").value.trim().toUpperCase();
+        if (!COUPONS[code]) { document.getElementById("coupon-form").nextElementSibling?.remove(); document.getElementById("coupon-form").insertAdjacentHTML("afterend", `<p class="form-error">Cupom inválido</p>`); return; }
+        store.set("vf_coupon", code); // fica salvo: se faltar valor mínimo, aplica sozinho quando atingir
+        const r = applyCoupon(code);
+        if (r.ok) toast("Cupom aplicado: " + r.desc);
+        render();
+      });
+      document.getElementById("rm-coupon")?.addEventListener("click", () => { store.set("vf_coupon", null); render(); });
+      document.getElementById("clear").onclick = () => { if (confirm("Esvaziar o carrinho?")) { clearCart(); render(); } };
+      document.getElementById("go").onclick = () => {
+        if (!T.opt) { document.getElementById("cep-err").innerHTML = `<p class="form-error">Informe o CEP para calcular a entrega.</p>`; cep.focus(); return; }
+        location.href = "checkout.html";
+      };
+    }
+    render();
+  </script>
+</body>
+</html>

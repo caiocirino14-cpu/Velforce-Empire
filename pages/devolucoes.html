@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trocas e devoluções — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <div class="page-hero narrow"><h1>Trocas e devoluções</h1><p>Até 30 dias após a entrega, com postagem grátis e reembolso rápido</p></div>
+  <main class="section narrow" style="padding-top:22px">
+    <div class="policy">
+      <div><span data-i="clock"></span><b>30 dias</b><p>Contados a partir da data de entrega do pedido.</p></div>
+      <div><span data-i="truck"></span><b>Postagem grátis</b><p>Leve a uma agência dos Correios ou agende a coleta em casa.</p></div>
+      <div><span data-i="card"></span><b>Reembolso rápido</b><p>Pix em 1 dia útil após a conferência, ou estorno no cartão.</p></div>
+      <div><span data-i="swap"></span><b>Troca de tamanho</b><p>Enviamos o novo tamanho assim que o produto chega ao CD.</p></div>
+    </div>
+
+    <section id="wizard" class="panel" style="margin-bottom:28px"></section>
+
+    <section id="minhas">
+      <div class="section-header"><div><h2>Minhas <span>devoluções</span></h2></div></div>
+      <div id="ret-list"></div>
+    </section>
+
+    <section style="margin-top:34px">
+      <div class="section-header"><div><h2>Regras <span>da devolução</span></h2></div></div>
+      <details class="faq-item" open><summary>Quais produtos posso devolver?</summary><p>Produtos sem sinais de uso, com etiqueta e na embalagem original. Bolas e garrafas precisam estar sem uso. Peças com defeito podem ser devolvidas mesmo após o uso, dentro do prazo.</p></details>
+      <details class="faq-item"><summary>Quanto tempo leva o reembolso?</summary><p>Pix: até 1 dia útil após a conferência no CD. Cartão: estorno solicitado no mesmo dia, aparece em até 2 faturas. Vale-compra: liberado na hora da conferência, com 10% de bônus.</p></details>
+      <details class="faq-item"><summary>O frete de volta é cobrado?</summary><p>Não. A postagem nos Correios e a coleta em casa são gratuitas. O frete pago no pedido original é reembolsado quando o motivo é defeito, item errado ou avaria no transporte.</p></details>
+      <details class="faq-item"><summary>Posso trocar por outro produto?</summary><p>Fazemos troca pelo mesmo produto em outro tamanho. Para outro produto, escolha vale-compra: ele é liberado com 10% a mais e você usa em qualquer item da loja.</p></details>
+    </section>
+  </main>
+  <script src="../js/data.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    document.querySelectorAll("[data-i]").forEach(el => el.outerHTML = icon(el.dataset.i, 28));
+    const W = document.getElementById("wizard");
+    const params = new URLSearchParams(location.search);
+    const state = { step:1, orderId:params.get("order"), items:{}, reason:"", details:"", photos:[], type:"reembolso", refund:"pix", newSizes:{}, shipMode:"agencia" };
+    if (state.orderId && getOrder(state.orderId) && returnEligibility(getOrder(state.orderId)).ok) state.step = 2;
+
+    const STEPS = ["Pedido","Itens","Motivo","Solução","Envio"];
+    function stepsBar() { return `<div class="ret-steps">${STEPS.map((s, k) => `<span class="${k + 1 === state.step ? "on" : k + 1 < state.step ? "done" : ""}">${k + 1} · ${s}</span>`).join("")}</div>`; }
+    const nav = (back, nextLabel = "Continuar") => `<div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px">${back ? `<button class="btn-dark" id="back">${icon("left", 16)} Voltar</button>` : "<span></span>"}<button class="btn-gold" id="next">${nextLabel} ${icon("right", 16)}</button></div>`;
+    const selected = () => { const o = getOrder(state.orderId); return returnableItems(o).filter(it => state.items[it.id + "|" + it.size] > 0).map(it => ({ ...it, qty: state.items[it.id + "|" + it.size] })); };
+
+    function renderWizard() {
+      const orders = getOrders();
+      if (!orders.length) {
+        W.innerHTML = `<h3>${icon("swap", 18)} Solicitar troca ou devolução</h3><p class="muted">Você não tem pedidos neste navegador. <a class="link-btn" href="pedidos.html">Ver meus pedidos</a> (lá dá para gerar pedidos de demonstração).</p>`;
+        return;
+      }
+      let html = `<h3>${icon("swap", 18)} Solicitar troca ou devolução</h3>` + stepsBar();
+      const o = state.orderId ? getOrder(state.orderId) : null;
+      if (state.step === 1) {
+        html += `<p class="muted small" style="margin-bottom:12px">Escolha o pedido. Só pedidos entregues há até 30 dias podem ser devolvidos.</p>` + orders.map(x => {
+          const e = returnEligibility(x), thumb = x.items[0] && getProduct(x.items[0].id);
+          return `<label class="choice ${e.ok ? "" : "disabled"}"><input type="radio" name="ord" value="${x.id}" ${e.ok ? "" : "disabled"} ${state.orderId === x.id ? "checked" : ""}>${thumb ? `<img src="${imgPath(thumb)}" alt="">` : ""}<span class="grow"><b>Pedido #${x.id} · ${money(x.total)}</b><small>${fmtDate(x.date)} · ${x.items.length} produto(s) · ${e.ok ? `${e.daysLeft} dias restantes para devolver` : esc(e.msg)}</small></span><span class="pill ${orderStatus(x).tone}">${orderStatus(x).label}</span></label>`;
+        }).join("") + nav(false);
+      }
+      if (state.step === 2) {
+        html += `<p class="muted small" style="margin-bottom:12px">Pedido #${o.id}. Marque o que vai voltar e a quantidade.</p>` + returnableItems(o).map(it => {
+          const k = it.id + "|" + it.size, p = getProduct(it.id), q = state.items[k] || 0;
+          return `<label class="choice"><input type="checkbox" data-k="${k}" ${q ? "checked" : ""}><img src="${p ? imgPath(p) : ""}" alt=""><span class="grow"><b>${esc(it.name)}</b><small>Tam. ${esc(it.size)} · ${money(it.price)} · ${it.available} disponível(is)</small></span>
+            ${it.available > 1 ? `<select class="select" data-q="${k}">${Array.from({ length:it.available }, (_, n) => `<option ${q === n + 1 ? "selected" : ""}>${n + 1}</option>`).join("")}</select>` : ""}</label>`;
+        }).join("") + nav(!params.get("order"));
+      }
+      if (state.step === 3) {
+        const needPhoto = /defeito|danificado|errado|diferente/i.test(state.reason);
+        html += `<div class="form-grid">
+          <div><label for="reason">Motivo</label><select id="reason"><option value="">Selecione…</option>${RETURN_REASONS.map(r => `<option ${state.reason === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+          <div><label for="details">Conte o que aconteceu ${needPhoto ? "" : "(opcional)"}</label><textarea id="details" rows="3" maxlength="500" placeholder="Ex.: ficou apertado no ombro">${esc(state.details)}</textarea></div>
+          <div><label>Fotos ${needPhoto ? "(obrigatório para este motivo)" : "(opcional)"}</label>
+            <div class="photo-drop"><label>${icon("camera", 20)} Adicionar fotos<input type="file" id="photos" accept="image/*" multiple hidden></label>${state.photos.map(src => `<img src="${src}" alt="">`).join("")}</div></div>
+        </div>` + nav(true);
+      }
+      if (state.step === 4) {
+        const sel = selected();
+        const sizeItems = sel.map(it => ({ it, p:getProduct(it.id) })).filter(x => x.p && x.p.sizes.length > 1);
+        html += `<label class="choice"><input type="radio" name="type" value="reembolso" ${state.type === "reembolso" ? "checked" : ""}><span class="grow"><b>Quero meu dinheiro de volta</b><small>Reembolso de ${money(sel.reduce((s, i) => s + i.price * i.qty, 0))}</small></span></label>
+          <label class="choice ${sizeItems.length ? "" : "disabled"}"><input type="radio" name="type" value="troca" ${state.type === "troca" ? "checked" : ""} ${sizeItems.length ? "" : "disabled"}><span class="grow"><b>Quero trocar o tamanho</b><small>${sizeItems.length ? "Enviamos o novo tamanho sem custo" : "Disponível só para produtos com tamanhos"}</small></span></label>
+          <div id="type-opts" style="margin-top:14px"></div>` + nav(true);
+      }
+      if (state.step === 5) {
+        const sel = selected(), value = sel.reduce((s, i) => s + i.price * i.qty, 0);
+        html += `<label class="choice"><input type="radio" name="ship" value="agencia" ${state.shipMode === "agencia" ? "checked" : ""}><span class="grow"><b>Postar em uma agência dos Correios</b><small>Grátis · você recebe um código de postagem, sem precisar imprimir etiqueta</small></span></label>
+          <label class="choice"><input type="radio" name="ship" value="coleta" ${state.shipMode === "coleta" ? "checked" : ""}><span class="grow"><b>Coleta no meu endereço</b><small>Grátis · ${esc(o.address.rua)}, ${esc(o.address.cidade)}/${o.address.uf}</small></span></label>
+          <div class="panel" style="margin-top:16px;background:rgba(255,255,255,.03)"><h3>Resumo</h3>
+            <p class="small">${sel.map(i => `${i.qty}x ${esc(i.name)} (tam. ${esc(i.size)})`).join("<br>")}</p>
+            <p class="small" style="margin-top:8px">Motivo: <b>${esc(state.reason)}</b><br>Solução: <b>${state.type === "troca" ? "Troca de tamanho" : { pix:"Reembolso via Pix", original:"Estorno no cartão", vale:"Vale-compra +10% (" + money(value * 1.1) + ")" }[state.refund]}</b></p></div>` + nav(true, "Confirmar solicitação");
+      }
+      W.innerHTML = html;
+      bindStep();
+    }
+    function bindStep() {
+      const $ = id => document.getElementById(id);
+      const err = m => toast(m);
+      $("back")?.addEventListener("click", () => { state.step--; renderWizard(); });
+      const next = $("next");
+      if (state.step === 1) next.onclick = () => { const r = W.querySelector('input[name="ord"]:checked'); if (!r) return err("Escolha um pedido"); if (state.orderId !== r.value) state.items = {}; state.orderId = r.value; state.step = 2; renderWizard(); };
+      if (state.step === 2) {
+        W.querySelectorAll("[data-k]").forEach(c => c.onchange = () => { state.items[c.dataset.k] = c.checked ? (+W.querySelector(`[data-q="${c.dataset.k}"]`)?.value || 1) : 0; });
+        W.querySelectorAll("[data-q]").forEach(s => s.onchange = () => { const c = W.querySelector(`[data-k="${s.dataset.q}"]`); c.checked = true; state.items[s.dataset.q] = +s.value; });
+        next.onclick = () => { if (!selected().length) return err("Marque pelo menos um produto"); state.step = 3; renderWizard(); };
+      }
+      if (state.step === 3) {
+        $("reason").onchange = e => { state.reason = e.target.value; state.details = $("details").value; renderWizard(); };
+        $("photos").onchange = e => { [...e.target.files].slice(0, 5).forEach(f => { const r = new FileReader(); r.onload = () => { state.photos.push(r.result); state.details = $("details").value; renderWizard(); }; r.readAsDataURL(f); }); };
+        next.onclick = () => {
+          state.details = $("details").value.trim();
+          if (!state.reason) return err("Escolha o motivo");
+          if (/defeito|danificado|errado|diferente/i.test(state.reason) && !state.photos.length) return err("Adicione ao menos uma foto do problema");
+          state.step = 4; renderWizard();
+        };
+      }
+      if (state.step === 4) {
+        const o = getOrder(state.orderId);
+        const opts = () => {
+          const box = $("type-opts");
+          if (state.type === "troca") {
+            box.innerHTML = `<div class="form-grid">${selected().map(it => { const p = getProduct(it.id); if (!p || p.sizes.length < 2) return ""; const k = it.id + "|" + it.size; return `<div><label>Novo tamanho · ${esc(it.name)}</label><select data-ns="${k}">${p.sizes.filter(s => s !== it.size).map(s => `<option ${state.newSizes[k] === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>`; }).join("")}</div>`;
+            box.querySelectorAll("[data-ns]").forEach(s => { state.newSizes[s.dataset.ns] = s.value; s.onchange = () => state.newSizes[s.dataset.ns] = s.value; });
+          } else {
+            box.innerHTML = `<p class="small muted" style="margin-bottom:8px">Como quer receber?</p>
+              <label class="choice"><input type="radio" name="refund" value="pix" ${state.refund === "pix" ? "checked" : ""}><span class="grow"><b>Pix</b><small>Até 1 dia útil após a conferência</small></span></label>
+              ${o.payment === "card" ? `<label class="choice"><input type="radio" name="refund" value="original" ${state.refund === "original" ? "checked" : ""}><span class="grow"><b>Estorno no cartão</b><small>Aparece em até 2 faturas</small></span></label>` : ""}
+              <label class="choice"><input type="radio" name="refund" value="vale" ${state.refund === "vale" ? "checked" : ""}><span class="grow"><b>Vale-compra com 10% a mais</b><small>Liberado na hora da conferência</small></span></label>`;
+            box.querySelectorAll('input[name="refund"]').forEach(r => r.onchange = () => state.refund = r.value);
+          }
+        };
+        W.querySelectorAll('input[name="type"]').forEach(r => r.onchange = () => { state.type = r.value; opts(); });
+        opts();
+        next.onclick = () => { state.step = 5; renderWizard(); };
+      }
+      if (state.step === 5) {
+        W.querySelectorAll('input[name="ship"]').forEach(r => r.onchange = () => state.shipMode = r.value);
+        next.onclick = () => {
+          const items = selected().map(it => ({ id:it.id, name:it.name, size:it.size, qty:it.qty, price:it.price }));
+          const newSize = state.type === "troca" ? Object.entries(state.newSizes).filter(([k]) => items.some(i => i.id + "|" + i.size === k)).map(([, v]) => v).join(", ") : null;
+          const r = requestReturn(state.orderId, { items, reason:state.reason, details:state.details, photos:state.photos.length, type:state.type, refund:state.type === "troca" ? null : state.refund, newSize, shipMode:state.shipMode });
+          if (!r.ok) return toast(r.msg);
+          W.innerHTML = `<h3>${icon("check", 20)} Solicitação ${r.ret.id} registrada</h3>
+            <p class="muted" style="margin-bottom:16px">Aprovação automática em até 3 horas. Você acompanha cada etapa abaixo.</p>
+            ${r.ret.shipMode === "agencia" ? `<div class="label-card"><div><small>Código de postagem nos Correios</small><br><code>${r.ret.postCode}</code><p class="small" style="color:#555;margin-top:6px">Leve o produto embalado a qualquer agência e informe este código. Não precisa imprimir nada.</p></div><div class="barcode" aria-hidden="true"></div></div>`
+              : `<p>Coleta agendada no endereço do pedido. Deixe o pacote fechado com o número <b>${r.ret.id}</b> escrito na caixa.</p>`}
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><a href="#minhas" class="btn-gold">Acompanhar devolução</a><a href="pedidos.html" class="btn-dark">Meus pedidos</a></div>`;
+          renderList();
+          history.replaceState(null, "", "devolucoes.html");
+        };
+      }
+    }
+
+    function renderList() {
+      const list = allReturns(), el = document.getElementById("ret-list");
+      if (!list.length) { el.innerHTML = `<div class="empty-state" style="padding:30px">${icon("swap", 40)}<p>Nenhuma devolução solicitada.</p></div>`; return; }
+      el.innerHTML = list.map(({ order:o, ret:r }) => {
+        const st = returnState(o, r);
+        return `<article class="order-card">
+          <div class="order-head"><div><b>Devolução ${r.id}</b> <span class="muted">· pedido #${o.id} · ${fmtDate(r.date)}</span></div><span class="pill ${st.finished ? "ok" : "warn"}">${esc((st.done[st.done.length - 1] || st.events[0]).title)}</span></div>
+          <div class="order-items">${r.items.map(it => { const p = getProduct(it.id); return `<div class="oi"><img src="${p ? imgPath(p) : ""}" alt=""><div><b>${esc(it.name)}</b><small>Tam. ${esc(it.size)} · ${it.qty}x · ${r.type === "troca" ? "troca para " + esc(r.newSize || "—") : "reembolso"}</small></div><span>${money(it.price * it.qty)}</span></div>`; }).join("")}</div>
+          <div style="padding:6px 18px 4px"><ol class="timeline">${[...st.done].reverse().map((e, k) => `<li class="${k ? "" : "first"}"><div class="when"><b>${fmtDate(e.t, { day:"2-digit", month:"short" })}</b>${fmtTime(e.t)}</div><div class="mark"></div><div class="what"><b>${esc(e.title)}</b><p>${e.text}</p></div></li>`).join("")}
+            ${st.next ? `<li class="future"><div class="when">Próximo</div><div class="mark"></div><div class="what"><b>${esc(st.next.title)}</b></div></li>` : ""}</ol></div>
+          ${st.next ? `<div class="order-foot"><span class="small muted">Código de postagem: <b>${r.postCode}</b></span><button class="btn-outline btn-sm" data-adv="${o.id}|${r.id}">${icon("forward", 15)} Avançar etapa (simulação)</button></div>` : ""}
+        </article>`;
+      }).join("");
+      el.querySelectorAll("[data-adv]").forEach(b => b.onclick = () => { const [oid, rid] = b.dataset.adv.split("|"); advanceReturn(oid, rid); renderList(); });
+    }
+    renderWizard(); renderList();
+  </script>
+</body>
+</html>

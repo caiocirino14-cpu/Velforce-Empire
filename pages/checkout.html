@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finalizar compra — Velforce Empire</title>
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="../img/logo-velforce.png">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .co-grid { display: grid; grid-template-columns: 1fr 370px; gap: 28px; align-items: start; }
+    .co-card { background: var(--cream); color: var(--ink); border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+    .co-card h3 { font-family: var(--title); font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .co-card label { display: block; font-size: 11.5px; font-weight: 700; color: #666; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .3px; }
+    .co-card input, .co-card select { width: 100%; padding: 11px 12px; border: 1.5px solid #ddd; border-radius: 10px; outline: none; font-size: 14px; background: #fff; color: var(--ink); }
+    .co-card input:focus, .co-card select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,.18); }
+    .co-card input.bad { border-color: var(--danger); }
+    .co-card label.ship-opt { display: grid; text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 400; margin: 0; color: var(--ink); }
+    .co-card label.ship-opt b { font-weight: 700; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid3 { display: grid; grid-template-columns: 1.3fr .7fr 1fr; gap: 12px; }
+    .pay-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 12px; overflow: hidden; border: 1.5px solid #ddd; margin: 12px 0 16px; }
+    .pay-tab { padding: 12px 8px; font-size: 13.5px; font-weight: 700; background: #fff; color: #555; display: flex; gap: 6px; align-items: center; justify-content: center; }
+    .pay-tab.active { background: var(--navy2); color: var(--gold2); }
+    .pay-panel { display: none; } .pay-panel.active { display: block; }
+    .pix-area { text-align: center; }
+    .qr { width: 170px; height: 170px; margin: 12px auto; border: 8px solid #fff; outline: 1.5px solid #e0e0e0; border-radius: 10px; background-color: #fff; background-image: linear-gradient(45deg,#111 25%,transparent 25%),linear-gradient(-45deg,#111 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#111 75%),linear-gradient(-45deg,transparent 75%,#111 75%); background-size: 18px 18px; background-position: 0 0,0 9px,9px -9px,-9px 0; }
+    .pix-code { background: #f1efe6; color: #333; padding: 10px; border-radius: 8px; font-size: 11px; word-break: break-all; margin: 10px 0; text-align: left; max-height: 58px; overflow: auto; font-family: monospace; }
+    .card-brands { display: flex; gap: 6px; margin: 4px 0; } .card-brands span { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 4px; background: #eee; color: #777; }
+    .card-brands span.on { background: var(--navy2); color: var(--gold2); }
+    .mini-items { display: grid; gap: 10px; margin-bottom: 14px; max-height: 260px; overflow: auto; }
+    .mini-items div { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+    .mini-items img { width: 44px; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; }
+    .result { text-align: center; padding: 44px 24px; background: var(--cream); color: var(--ink); border-radius: 20px; max-width: 560px; margin: 20px auto; }
+    .result .big { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; background: #e3f6ea; color: var(--ok-ink); }
+    .result.err .big { background: #fde8e6; color: var(--danger); }
+    .result h2 { font-family: var(--title); margin-bottom: 6px; }
+    .result .order-id { font-family: monospace; background: #efece2; padding: 5px 10px; border-radius: 6px; }
+    .spinner { width: 48px; height: 48px; border: 3px solid #e4dfcc; border-top-color: var(--gold); border-radius: 50%; animation: spin .75s linear infinite; margin: 0 auto 16px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 960px) { .co-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <div id="shell"></div>
+  <main class="cart-page" id="checkout-root">
+    <h1>Finalizar compra</h1>
+    <div class="steps" id="steps"><span class="done">1 · Carrinho</span><span class="active">2 · Entrega e pagamento</span><span>3 · Confirmação</span></div>
+    <div class="co-grid" id="co-main"></div>
+  </main>
+  <script src="../js/data.js"></script>
+  <script src="../js/payment.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    initPage("");
+    const root = document.getElementById("checkout-root"), main = document.getElementById("co-main");
+    const T = cartTotals();
+    const s = getSession() || {};
+
+    if (!T.cart.length) {
+      main.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${icon("cart", 48)}<h2>Carrinho vazio</h2><p>Adicione produtos antes de finalizar a compra.</p><a href="../index.html" class="btn-gold">Voltar à loja</a></div>`;
+    } else {
+      const ship0 = store.get("vf_ship", null) || {};
+      main.innerHTML = `
+      <div>
+        <div class="co-card">
+          <h3>${icon("pin", 18)} Endereço de entrega</h3>
+          <div class="grid2">
+            <div><label for="nome">Nome completo</label><input id="nome" autocomplete="name" value="${esc(s.nome || "")}"></div>
+            <div><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(s.email || "")}"></div>
+          </div>
+          <div class="grid2">
+            <div><label for="cep">CEP</label><input id="cep" inputmode="numeric" maxlength="9" autocomplete="postal-code" value="${esc(ship0.cep || s.cep || "")}"></div>
+            <div><label for="cpf">CPF (para a nota fiscal)</label><input id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></div>
+          </div>
+          <label for="rua">Rua / avenida</label><input id="rua" autocomplete="address-line1" value="${esc(s.endereco || "")}">
+          <div class="grid3">
+            <div><label for="bairro">Bairro</label><input id="bairro"></div>
+            <div><label for="numero">Número</label><input id="numero" inputmode="numeric"></div>
+            <div><label for="compl">Complemento</label><input id="compl" placeholder="Opcional"></div>
+          </div>
+          <div class="grid2">
+            <div><label for="cidade">Cidade</label><input id="cidade" autocomplete="address-level2"></div>
+            <div><label for="uf">Estado</label><select id="uf">${UF_LIST.map(u => `<option>${u}</option>`).join("")}</select></div>
+          </div>
+          <p class="small" id="cep-msg" style="color:#777;margin-top:8px"></p>
+        </div>
+        <div class="co-card">
+          <h3>${icon("truck", 18)} Forma de envio</h3>
+          <div id="ship-box" class="ship-opts"><p class="small" style="color:#777">Informe o CEP para ver as opções.</p></div>
+        </div>
+        <div class="co-card">
+          <h3>${icon("card", 18)} Pagamento</h3>
+          <div class="pay-tabs">
+            <button type="button" class="pay-tab active" data-method="pix">Pix</button>
+            <button type="button" class="pay-tab" data-method="card">Cartão</button>
+            <button type="button" class="pay-tab" data-method="boleto">Boleto</button>
+          </div>
+          <div class="pay-panel active" id="panel-pix"><div class="pix-area">
+            <p class="small" style="color:#555">Escaneie o QR Code ou copie o código Pix. Aprovação na hora.</p>
+            <div class="qr" aria-hidden="true"></div><div class="pix-code" id="pix-code"></div>
+            <button type="button" class="btn-dark btn-block" id="btn-copy">${icon("copy", 16)} Copiar código Pix</button></div></div>
+          <div class="pay-panel" id="panel-card">
+            <div class="card-brands"><span id="b-visa">Visa</span><span id="b-mastercard">Master</span><span id="b-elo">Elo</span><span id="b-amex">Amex</span></div>
+            <label for="card-num">Número do cartão</label><input id="card-num" inputmode="numeric" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="cc-number">
+            <div class="grid2"><div><label for="card-exp">Validade</label><input id="card-exp" placeholder="MM/AA" maxlength="5" autocomplete="cc-exp"></div>
+            <div><label for="card-cvv">CVV</label><input id="card-cvv" inputmode="numeric" placeholder="123" maxlength="4" autocomplete="cc-csc"></div></div>
+            <label for="card-name">Nome impresso no cartão</label><input id="card-name" autocomplete="cc-name">
+            <label for="installments">Parcelas</label><select id="installments"></select>
+            <p class="small" style="color:#888;margin-top:8px">Demonstração: qualquer cartão válido é aprovado; <code>4000 0000 0000 0002</code> simula recusa.</p>
+          </div>
+          <div class="pay-panel" id="panel-boleto"><p style="font-size:14px;color:#555;line-height:1.6">O boleto vence em <b>3 dias úteis</b>. O pedido é enviado após a compensação (até 1 dia útil).</p></div>
+        </div>
+      </div>
+      <aside class="summary" id="summary"></aside>`;
+
+      const $ = id => document.getElementById(id);
+      let method = "pix", shipId = ship0.id || "padrao", opts = null;
+      const totals = () => {
+        const opt = opts && opts.ok ? opts.opcoes.find(o => o.id === shipId) || opts.opcoes[0] : null;
+        return { opt, total: Math.max(0, T.sub - T.discount + (opt ? opt.valor : 0)) };
+      };
+      function renderSummary() {
+        const { opt, total } = totals();
+        $("summary").innerHTML = `
+          <h3>Resumo do pedido</h3>
+          <div class="mini-items">${T.cart.map(i => { const p = getProduct(i.id); return `<div><img src="${imgPath(p)}" alt=""><span>${esc(p.name)}<br><small style="color:#777">Tam. ${esc(i.size || "Único")} · ${i.qty}x</small></span><b>${money(p.price * i.qty)}</b></div>`; }).join("")}</div>
+          <div class="row"><span>Produtos</span><span>${money(T.sub)}</span></div>
+          ${T.discount ? `<div class="row disc"><span>Cupom ${T.coupon.code}</span><span>− ${money(T.discount)}</span></div>` : ""}
+          <div class="row"><span>Frete ${opt ? "(" + opt.nome + ")" : ""}</span><span>${opt ? (opt.valor ? money(opt.valor) : "Grátis") : "—"}</span></div>
+          <div class="row total"><span>Total</span><span>${money(total)}</span></div>
+          <button class="btn-gold btn-block" id="btn-pay" style="padding:15px;font-size:15px">${icon("shield", 18)} Pagar ${money(total)}</button>
+          <p class="small" style="text-align:center;color:#888;margin-top:10px">Ambiente de demonstração · nenhum valor é cobrado</p>`;
+        $("btn-pay").onclick = pay;
+        $("pix-code").textContent = VFPay.generatePix(total, "VFPEDIDO");
+        const sel = $("installments"), cur = sel.value;
+        sel.innerHTML = VFPay.installments(total, 6).map(o => `<option value="${o.installments}">${o.label}</option>`).join(""); if (cur) sel.value = cur;
+      }
+      function renderShip() {
+        opts = shippingOptions($("cep").value, T.sub, T.coupon?.freeShipping);
+        $("ship-box").innerHTML = opts.ok ? opts.opcoes.map(o => `<label class="ship-opt ${o.id === shipId ? "on" : ""}" style="background:#fff;border:1.5px solid ${o.id === shipId ? "var(--gold)" : "#e4e0d4"};cursor:pointer;color:var(--ink)"><input type="radio" name="ship" value="${o.id}" hidden ${o.id === shipId ? "checked" : ""}><b>${o.nome}</b><small style="color:#777">${o.dias} dia${o.dias > 1 ? "s" : ""} úte${o.dias > 1 ? "is" : "il"} · chega até ${fmtDate(o.previsao, { weekday:"short", day:"2-digit", month:"short" })}</small><span class="price" style="color:${o.valor ? "inherit" : "var(--ok-ink)"}">${o.valor ? money(o.valor) : "Grátis"}</span></label>`).join("")
+          : `<p class="form-error">${opts.msg}</p>`;
+        document.querySelectorAll('input[name="ship"]').forEach(r => r.onchange = () => { shipId = r.value; renderShip(); });
+        renderSummary();
+      }
+      async function fillCep() {
+        const c = cepClean($("cep").value); if (c.length !== 8) { renderShip(); return; }
+        const uf = cepToUF(c); if (uf) $("uf").value = uf;
+        renderShip();
+        $("cep-msg").textContent = "Buscando endereço…";
+        const a = await lookupCep(c);
+        if (a && a.cidade) {
+          if (a.rua && !$("rua").value) $("rua").value = a.rua; if (a.bairro) $("bairro").value = a.bairro;
+          $("cidade").value = a.cidade; $("uf").value = a.uf; $("cep-msg").textContent = "Endereço encontrado. Confira o número.";
+          $("numero").focus();
+        } else $("cep-msg").textContent = uf ? "Preencha rua, bairro e cidade." : "CEP não encontrado.";
+      }
+      $("cep").oninput = () => { $("cep").value = maskCep($("cep").value); if (cepClean($("cep").value).length === 8) fillCep(); };
+      $("cpf").oninput = e => { let v = e.target.value.replace(/\D/g, "").slice(0, 11); e.target.value = v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"); };
+      $("card-num").oninput = e => { const v = e.target.value.replace(/\D/g, "").slice(0, 16); e.target.value = v.replace(/(\d{4})(?=\d)/g, "$1 "); const b = VFPay.cardBrand(v); ["visa","mastercard","elo","amex"].forEach(k => $("b-" + k).classList.toggle("on", k === b)); };
+      $("card-exp").oninput = e => { let v = e.target.value.replace(/\D/g, "").slice(0, 4); if (v.length >= 3) v = v.slice(0, 2) + "/" + v.slice(2); e.target.value = v; };
+      document.querySelectorAll(".pay-tab").forEach(t => t.onclick = () => {
+        document.querySelectorAll(".pay-tab").forEach(x => x.classList.toggle("active", x === t));
+        document.querySelectorAll(".pay-panel").forEach(x => x.classList.remove("active"));
+        method = t.dataset.method; $("panel-" + method).classList.add("active");
+      });
+      $("btn-copy").onclick = async () => { try { await navigator.clipboard.writeText($("pix-code").textContent); toast("Código Pix copiado!"); } catch { toast("Selecione e copie o código"); } };
+
+      async function pay() {
+        const req = ["nome","email","cep","rua","numero","bairro","cidade"];
+        let bad = null;
+        req.forEach(id => { const ok = $(id).value.trim() && (id !== "email" || /.+@.+\..+/.test($(id).value)) && (id !== "cep" || cepClean($(id).value).length === 8); $(id).classList.toggle("bad", !ok); if (!ok && !bad) bad = $(id); });
+        if (bad) { bad.focus(); toast("Preencha os dados de entrega destacados"); return; }
+        const { opt, total } = totals();
+        if (!opt) { toast("CEP inválido para entrega"); return; }
+        main.style.display = "none";
+        $("steps").innerHTML = `<span class="done">1 · Carrinho</span><span class="done">2 · Entrega e pagamento</span><span class="active">3 · Processando</span>`;
+        root.insertAdjacentHTML("beforeend", `<div class="result" id="proc"><div class="spinner"></div><h2>Processando pagamento…</h2><p style="color:#666">Ambiente seguro Velforce Pay</p></div>`);
+        const r = await VFPay.process(method, { number:$("card-num").value, exp:$("card-exp").value, cvv:$("card-cvv").value, name:$("card-name").value, installments:+$("installments").value || 1, amount:total });
+        $("proc").remove();
+        if (r.status !== "approved") {
+          main.style.display = "";
+          $("steps").innerHTML = `<span class="done">1 · Carrinho</span><span class="active">2 · Entrega e pagamento</span><span>3 · Confirmação</span>`;
+          root.insertAdjacentHTML("beforeend", `<div class="result err" id="err"><div class="big">${icon("close", 34)}</div><h2>Pagamento recusado</h2><p>${esc(r.message || "Tente outro método.")}</p><br><button class="btn-dark" onclick="document.getElementById('err').remove()">Tentar novamente</button></div>`);
+          document.getElementById("err").scrollIntoView({ behavior:"smooth" });
+          return;
+        }
+        const address = { nome:$("nome").value.trim(), cep:maskCep($("cep").value), rua:$("rua").value.trim() + ", " + $("numero").value.trim() + ($("compl").value.trim() ? " — " + $("compl").value.trim() : ""), bairro:$("bairro").value.trim(), cidade:$("cidade").value.trim(), uf:$("uf").value };
+        const items = T.cart.map(i => { const p = getProduct(i.id); return { id:p.id, name:p.name, size:i.size || "Único", qty:i.qty, price:p.price, img:p.img }; });
+        const order = createOrder({ items, address, shipping:{ id:opt.id, nome:opt.nome, dias:opt.dias, valor:opt.valor }, payment:method, installments:r.installments, coupon:T.coupon?.code || null, subtotal:T.sub, discount:T.discount, total, email:$("email").value.trim() });
+        if (getSession()) updateProfile({ cep:address.cep });
+        clearCart(); store.set("vf_ship", null);
+        $("steps").innerHTML = `<span class="done">1 · Carrinho</span><span class="done">2 · Entrega e pagamento</span><span class="done">3 · Confirmado</span>`;
+        root.insertAdjacentHTML("beforeend", `
+          <div class="result"><div class="big">${icon("check", 36)}</div>
+            <h2>${method === "boleto" ? "Pedido registrado!" : "Pagamento aprovado!"}</h2>
+            <p>Obrigado, <b>${esc(address.nome.split(" ")[0])}</b>. Pedido <span class="order-id">#${order.id}</span></p>
+            <p style="margin-top:10px;font-size:14px;color:#555">Total ${money(total)} · ${method === "pix" ? "Pix" : method === "card" ? "Cartão em " + (r.installments || 1) + "x" : "Boleto"}<br>
+            Entrega ${opt.nome} para ${esc(address.cidade)}/${address.uf} até <b>${fmtDate(trackingState(order).eta, { weekday:"long", day:"2-digit", month:"long" })}</b></p>
+            <p style="margin-top:10px;font-size:13px;color:#777">Código de rastreio: <b>${order.tracking}</b></p>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+              <a href="rastreio.html?id=${order.id}" class="btn-gold">${icon("truck", 18)} Acompanhar entrega</a>
+              <a href="../index.html" class="btn-dark">Continuar comprando</a>
+            </div></div>`);
+        window.scrollTo({ top:0, behavior:"smooth" });
+      }
+      if ($("cep").value) fillCep(); else renderShip();
+    }
+  </script>
+</body>
+</html>
