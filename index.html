@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velforce Empire — Tênis, Camisas de Time, Bolas e Acessórios</title>
+  <meta name="description" content="Velforce Empire: tênis, camisas de time, bolas e acessórios esportivos com fotos reais. Frete grátis acima de R$ 299, troca em 30 dias e rastreio em tempo real.">
+  <meta name="theme-color" content="#0a0a24">
+  <link rel="icon" href="img/logo-velforce.png">
+  <link rel="preload" as="image" href="img/banners/banner-new-collection.webp">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="shell"></div>
+
+  <main>
+    <!-- Carrossel: as 3 artes inteiras (16:9), sem corte e sem botões sobrepostos -->
+    <div class="hero-wrap">
+      <section class="banner-slider" id="banner-slider" aria-roledescription="carrossel" aria-label="Destaques">
+        <div class="banner-track" id="banner-track">
+          <a class="banner-slide" href="pages/camisas.html?f=Blusas" aria-label="New Collection — ver blusas">
+            <img src="img/banners/banner-new-collection.webp" alt="New Collection — blusas Nike" width="1920" height="1080">
+          </a>
+          <a class="banner-slide" href="pages/bolas.html" aria-label="Seu jogo continua — ver bolas">
+            <img src="img/banners/banner-seu-jogo.webp" alt="Seu jogo continua — bola Spalding" width="1920" height="1080" loading="lazy">
+          </a>
+          <a class="banner-slide" href="pages/tenis.html?f=T%C3%AAnis" aria-label="Eleve cada passo — ver tênis">
+            <img src="img/banners/banner-eleve-passo.webp" alt="Eleve cada passo — tênis Vans" width="1920" height="1080" loading="lazy">
+          </a>
+        </div>
+        <button class="banner-nav prev" id="banner-prev" aria-label="Banner anterior"></button>
+        <button class="banner-nav next" id="banner-next" aria-label="Próximo banner"></button>
+        <div class="banner-dots" id="banner-dots"></div>
+      </section>
+    </div>
+
+    <section class="section" style="padding-bottom:0">
+      <div class="benefits" id="benefits"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2>Explore por <span>categoria</span></h2></div>
+      </div>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <!-- Banners abaixo das categorias (artes completas) -->
+    <section class="section" style="padding-top:0">
+      <div class="promo-banners">
+        <a href="pages/tenis.html?f=T%C3%AAnis" class="promo-banner"><img src="img/banners/banner-eleve-passo-sm.webp" alt="Eleve cada passo — tênis" loading="lazy" width="960" height="540"></a>
+        <a href="pages/bolas.html" class="promo-banner"><img src="img/banners/banner-seu-jogo-sm.webp" alt="Seu jogo continua — bolas" loading="lazy" width="960" height="540"></a>
+        <a href="pages/camisas.html?f=Blusas" class="promo-banner"><img src="img/banners/banner-new-collection-sm.webp" alt="New Collection — blusas" loading="lazy" width="960" height="540"></a>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="section-header">
+        <div><h2>Os mais <span>desejados</span></h2><p>Os favoritos de quem compra na Velforce</p></div>
+        <a href="pages/lancamentos.html" class="btn-outline btn-sm">Ver lançamentos</a>
+      </div>
+      <div class="products" id="destaques"></div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="newsletter">
+        <h2>Receba ofertas exclusivas</h2>
+        <p>Cadastre-se e ganhe 10% na primeira compra</p>
+        <form id="nl-form">
+          <input type="email" placeholder="Seu melhor e-mail" required aria-label="E-mail">
+          <button type="submit" class="btn-gold">Quero meu cupom</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    initPage("inicio");
+
+    // Benefícios
+    document.getElementById("benefits").innerHTML = [
+      ["truck","Frete grátis","Acima de R$ 299"], ["card","Até 6x sem juros","No cartão de crédito"],
+      ["swap","Troca grátis","Em até 30 dias"], ["shield","Compra segura","Dados protegidos"],
+    ].map(([i, a, b]) => `<div class="benefit"><div class="benefit-icon">${icon(i)}</div><div><strong>${a}</strong><span>${b}</span></div></div>`).join("");
+
+    // Categorias: só símbolos, grade uniforme
+    const count = c => PRODUCTS.filter(p => p.cat === c).length;
+    document.getElementById("cats").innerHTML = [
+      ["sneaker","Tênis","pages/tenis.html", count("calcados") + " produtos"],
+      ["ball","Bolas","pages/bolas.html", count("bolas") + " produtos"],
+      ["glasses","Acessórios","pages/acessorios.html", count("acessorios") + " produtos"],
+      ["shirt","Camisas","pages/camisas.html", count("camisas") + " produtos"],
+      ["spark","Lançamentos","pages/lancamentos.html", PRODUCTS.filter(p => p.novo).length + " novidades"],
+      ["heart","Favoritos","pages/favoritos.html", "Seus salvos"],
+    ].map(([i, t, h, s]) => `<a href="${h}" class="cat-tile"><div class="cat-symbol">${icon(i, 32)}</div><h3>${t}</h3><span>${s}</span></a>`).join("");
+
+    // Destaques
+    const ids = ["tenis-vans","corinthians-preto","bola-basket","blusa-nike","lakers","tenis-lightning","oculos-rosa","brasil","tenis-airmax","endgame"];
+    renderProducts(ids.map(getProduct), document.getElementById("destaques"));
+
+    document.getElementById("nl-form").onsubmit = e => { e.preventDefault(); toast("Inscrição confirmada! Use o cupom PRIMEIRACOMPRA"); e.target.reset(); };
+
+    // Carrossel
+    (function () {
+      const box = document.getElementById("banner-slider"), track = document.getElementById("banner-track"), dots = document.getElementById("banner-dots");
+      const n = track.children.length; let i = 0, timer;
+      document.getElementById("banner-prev").innerHTML = icon("left", 22);
+      document.getElementById("banner-next").innerHTML = icon("right", 22);
+      for (let k = 0; k < n; k++) dots.insertAdjacentHTML("beforeend", `<button aria-label="Banner ${k + 1}"></button>`);
+      const go = k => { i = (k + n) % n; track.style.transform = `translateX(-${i * 100}%)`; [...dots.children].forEach((d, j) => d.classList.toggle("on", j === i)); };
+      const start = () => { clearInterval(timer); timer = setInterval(() => go(i + 1), 5500); };
+      [...dots.children].forEach((d, j) => d.onclick = () => { go(j); start(); });
+      document.getElementById("banner-prev").onclick = () => { go(i - 1); start(); };
+      document.getElementById("banner-next").onclick = () => { go(i + 1); start(); };
+      box.addEventListener("mouseenter", () => clearInterval(timer)); box.addEventListener("mouseleave", start);
+      swipe(box, d => { go(i + d); start(); });
+      go(0); start();
+    })();
+  </script>
+</body>
+</html>
