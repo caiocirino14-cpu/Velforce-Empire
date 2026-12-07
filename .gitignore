@@ -1,0 +1,37 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.temp
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node / build (caso use no futuro)
+node_modules/
+dist/
+build/
+.env
+.env.local
+
+# Arquivos grandes ou desnecessários
+*.zip
+*.rar
+*.psd
+*.ai
+*.mov
+*.mp4
+Captura*.png
+IMG_*.jpg
+IMG_*.JPG
+fotosoficiais*/
+velforce oficial*/
+
+# Logs
+*.log
+npm-debug.log*
